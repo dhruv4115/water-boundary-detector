@@ -1,0 +1,14 @@
+streamlit>=1.18.0
+torch==2.2.0+cpu
+torchvision==0.17.0+cpu
+segmentation-models-pytorch==0.3.3
+timm==0.9.2
+opencv-python<4.10
+pillow
+numpy<2.0
+albumentations
+scikit-learn
+rasterio
+fastapi
+uvicorn[standard]
+python-multipart

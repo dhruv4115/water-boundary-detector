@@ -1,0 +1,33 @@
+data
+venv
+
+# Node modules
+node_modules/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Documentation and test result files (exclude all .md except README files)
+*.md
+!README.md
+!README.MD
+!ui/README.md
+
+# Test files and scripts (optional - uncomment if you want to exclude these too)
+# test_*.py
+# e2e_test.py
+# start_*.ps1
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
