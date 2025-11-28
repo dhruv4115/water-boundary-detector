@@ -1,16 +1,20 @@
 import { Slider } from "@/components/ui/slider";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Target, Zap, Settings } from "lucide-react";
+import { Target, Zap, Settings, Globe } from "lucide-react";
+import { GeoreferenceControls } from "./GeoreferenceControls";
 
 interface TacticalControlsProps {
   threshold: number;
   minArea: number;
   onThresholdChange: (value: number) => void;
   onMinAreaChange: (value: number) => void;
+  onGeoreferenceChange: (params: any) => void;
   onProcess: () => void;
   isProcessing: boolean;
   disabled: boolean;
+  detectedSource?: {source: string; confidence: number; method: string} | null;
+  isDetecting?: boolean;
 }
 
 export const TacticalControls = ({
@@ -18,9 +22,12 @@ export const TacticalControls = ({
   minArea,
   onThresholdChange,
   onMinAreaChange,
+  onGeoreferenceChange,
   onProcess,
   isProcessing,
   disabled,
+  detectedSource,
+  isDetecting,
 }: TacticalControlsProps) => {
   return (
     <div className="tactical-panel p-6 corner-brackets space-y-6 hover:shadow-elevated transition-all duration-500">
@@ -79,6 +86,42 @@ export const TacticalControls = ({
             <span>5000</span>
           </div>
         </div>
+      </div>
+
+      <div className="pt-4 border-t border-border/30">
+        <div className="flex items-center gap-3 mb-4">
+          <Globe className="h-5 w-5 text-tactical-orange drop-shadow-[0_0_8px_hsl(25_95%_58%)]" />
+          <h3 className="hud-text text-sm text-tactical-orange">GEOREFERENCE PARAMETERS</h3>
+        </div>
+        {detectedSource && (
+          <div className="mb-4 tactical-panel p-3 border border-tactical-green/50 bg-tactical-green/10">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="h-2 w-2 bg-tactical-green rounded-full animate-pulse"></div>
+                <span className="hud-text text-xs text-tactical-green">
+                  AUTO-DETECTED: <span className="font-bold uppercase">{detectedSource.source}</span>
+                </span>
+              </div>
+              <span className="hud-text text-[10px] text-muted-foreground">
+                {(detectedSource.confidence * 100).toFixed(0)}% ({detectedSource.method})
+              </span>
+            </div>
+          </div>
+        )}
+        {isDetecting && (
+          <div className="mb-4 tactical-panel p-3 border border-tactical-cyan/50 bg-tactical-cyan/10">
+            <div className="flex items-center gap-2">
+              <div className="h-2 w-2 bg-tactical-cyan rounded-full animate-pulse"></div>
+              <span className="hud-text text-xs text-tactical-cyan animate-pulse">
+                DETECTING IMAGE SOURCE...
+              </span>
+            </div>
+          </div>
+        )}
+        <GeoreferenceControls 
+          onParametersChange={onGeoreferenceChange}
+          autoDetectedSource={detectedSource?.source}
+        />
       </div>
 
       <div className="pt-4 border-t border-border/30">

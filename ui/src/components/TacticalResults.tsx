@@ -1,5 +1,9 @@
-import { Download, FileJson, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { Download, FileJson, AlertTriangle, CheckCircle2, Map } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import React, { Suspense } from "react";
+
+const TacticalMap = React.lazy(() => import("./TacticalMap").then((mod) => ({ default: mod.TacticalMap })));
+
 
 interface TacticalResultsProps {
   originalImage: string;
@@ -163,6 +167,42 @@ export const TacticalResults = ({
               <p className="text-sm hud-text text-tactical-green font-bold">VALID</p>
             </div>
           </div>
+        </div>
+      )}
+      {/* Map Section - Always show if geojson exists */}
+      {geojson && (
+        <div className="tactical-panel p-6 corner-brackets hover:shadow-elevated transition-all duration-500 mt-6 border-2 border-tactical-cyan/30">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-3">
+              <Map className="h-6 w-6 text-tactical-cyan drop-shadow-[0_0_12px_hsl(195_100%_55%)] animate-pulse" />
+              <div>
+                <h3 className="hud-text text-base text-tactical-cyan font-bold">GEOSPATIAL MAP VIEW</h3>
+                <p className="text-xs text-muted-foreground font-mono">
+                  {geojson.features?.length > 0 
+                    ? `${geojson.features.length} water boundary${geojson.features.length > 1 ? 'ies' : ''} detected`
+                    : 'No boundaries detected'}
+                </p>
+              </div>
+            </div>
+            <div className="tactical-panel px-4 py-2 border border-tactical-cyan/30">
+              <p className="text-[10px] hud-text text-muted-foreground mb-1">STATUS</p>
+              <p className="text-xs hud-text text-tactical-green font-bold">
+                {geojson.features?.length > 0 ? 'ACTIVE' : 'NO DATA'}
+              </p>
+            </div>
+          </div>
+          <Suspense fallback={
+            <div className="tactical-panel p-8 text-center">
+              <div className="animate-pulse text-tactical-cyan">Loading map...</div>
+            </div>
+          }>
+            <TacticalMap geojson={geojson} />
+          </Suspense>
+          {geojson.features?.length > 0 && (
+            <div className="mt-4 text-xs text-muted-foreground font-mono text-center">
+              💡 Click on boundaries to see details • Hover to highlight
+            </div>
+          )}
         </div>
       )}
     </div>
