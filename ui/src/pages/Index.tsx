@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { DroneHUD } from "@/components/DroneHUD";
 import { TacticalLogo } from "@/components/TacticalLogo";
 import { TacticalUpload } from "@/components/TacticalUpload";
@@ -13,10 +13,68 @@ const Index = () => {
   const [minArea, setMinArea] = useState(200);
   const [isProcessing, setIsProcessing] = useState(false);
   const [results, setResults] = useState<any>(null);
+  const [georeferenceParams, setGeoreferenceParams] = useState<any>({
+    imageSource: "satellite", // Default value
+  });
+  
+  // New state for auto-detection
+  const [isDetecting, setIsDetecting] = useState(false);
+  const [detectedSource, setDetectedSource] = useState<{source: string; confidence: number; method: string} | null>(null);
+  const [autoDetectEnabled, setAutoDetectEnabled] = useState(true);
+
   const { toast } = useToast();
 
-  // TODO: Replace with your actual Python backend URL
-  const API_URL = "http://localhost:8000/api/process";
+  const API_URL_PROCESS = "http://localhost:8000/api/process";
+  const API_URL_DETECT = "http://localhost:8000/api/detect-source";
+
+  // Auto-detection effect
+  useEffect(() => {
+    if (selectedImage && autoDetectEnabled) {
+      const detectSource = async () => {
+        setIsDetecting(true);
+        setDetectedSource(null);
+        const formData = new FormData();
+        formData.append("file", selectedImage);
+
+        try {
+          const response = await fetch(API_URL_DETECT, {
+            method: "POST",
+            body: formData,
+          });
+
+          if (!response.ok) {
+            throw new Error(`Detection failed with status: ${response.status}`);
+          }
+
+          const data = await response.json();
+          setDetectedSource(data);
+          
+          // Auto-select the detected source
+          setGeoreferenceParams((prev: any) => ({
+            ...prev,
+            imageSource: data.source,
+          }));
+
+          toast({
+            title: "SOURCE AUTO-DETECTED",
+            description: `${data.source.toUpperCase()} (${(data.confidence * 100).toFixed(0)}% confidence)`,
+          });
+
+        } catch (error) {
+          toast({
+            title: "AUTO-DETECTION FAILED",
+            description: "Could not detect image source. Please select manually.",
+            variant: "destructive",
+          });
+          console.error("Source detection error:", error);
+        } finally {
+          setIsDetecting(false);
+        }
+      };
+
+      detectSource();
+    }
+  }, [selectedImage, autoDetectEnabled, toast]);
 
   const handleProcess = async () => {
     if (!selectedImage) return;
@@ -26,15 +84,17 @@ const Index = () => {
     formData.append("file", selectedImage);
     formData.append("threshold", threshold.toString());
     formData.append("min_area", minArea.toString());
+    formData.append("georeference_params", JSON.stringify(georeferenceParams));
+    formData.append("auto_detect_source", "true"); // Inform backend to use detected source
 
     try {
-      const response = await fetch(API_URL, {
+      const response = await fetch(API_URL_PROCESS, {
         method: "POST",
         body: formData,
       });
 
       if (!response.ok) {
-        throw new Error("Processing failed");
+        throw new Error(`Processing failed with status: ${response.status}`);
       }
 
       const data = await response.json();
@@ -65,7 +125,22 @@ const Index = () => {
   const handleClear = () => {
     setSelectedImage(null);
     setResults(null);
+    setDetectedSource(null);
   };
+  
+  const handleImageSelect = (file: File) => {
+    // Reset previous results when a new image is selected
+    handleClear();
+    setSelectedImage(file);
+  };
+
+  const handleParamsChange = useCallback((params: any) => {
+    setGeoreferenceParams(params);
+    // If user manually changes source, disable auto-detection for this session
+    if (detectedSource && params.imageSource !== detectedSource.source) {
+      setAutoDetectEnabled(false);
+    }
+  }, [detectedSource]);
 
   return (
     <div className="min-h-screen relative">
@@ -124,20 +199,20 @@ const Index = () => {
       <main className="container mx-auto px-6 pb-20 relative z-10">
         {!selectedImage ? (
           <div className="max-w-4xl mx-auto animate-[fade-in_0.6s_ease-out]">
-            <TacticalUpload onImageSelect={setSelectedImage} />
+            <TacticalUpload onImageSelect={handleImageSelect} />
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-[fade-in_0.6s_ease-out]">
             <div className="lg:col-span-2 space-y-6">
               <TacticalUpload
-                onImageSelect={setSelectedImage}
+                onImageSelect={handleImageSelect}
                 selectedImage={selectedImage}
                 onClear={handleClear}
               />
               
               {results && (
                 <TacticalResults
-                  originalImage={results.originalImage}
+                  originalImage={URL.createObjectURL(selectedImage)}
                   maskImage={results.maskImage}
                   overlayImage={results.overlayImage}
                   polygonCount={results.polygonCount}
@@ -152,9 +227,12 @@ const Index = () => {
                 minArea={minArea}
                 onThresholdChange={setThreshold}
                 onMinAreaChange={setMinArea}
+                onGeoreferenceChange={handleParamsChange}
                 onProcess={handleProcess}
                 isProcessing={isProcessing}
-                disabled={!selectedImage || isProcessing}
+                disabled={!selectedImage || isProcessing || isDetecting}
+                isDetecting={isDetecting}
+                detectedSource={detectedSource}
               />
             </div>
           </div>

@@ -1,3 +1,8 @@
+import sys
+import os
+# Add project root to path to allow sibling module imports
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+
 from fastapi import FastAPI, File, UploadFile, Form, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -413,36 +418,17 @@ def health_check():
     }
 
 @app.post("/api/detect-source")
-async def detect_image_source(file: UploadFile = File(...)):
-    """
-    Auto-detect image source type using QML (with heuristic fallback).
-    
-    Returns:
-        - source: detected source type (satellite, drone, wall_mounted)
-        - confidence: confidence score
-        - probabilities: probability distribution over all classes
-        - method: detection method used ('qml' or 'heuristic')
-    """
-    if not QML_AVAILABLE or qml_detector is None:
-        raise HTTPException(
-            status_code=503,
-            detail="Image source detector is not available."
-        )
+async def detect_source(file: UploadFile = File(...)):
+    if not qml_detector or not QML_AVAILABLE:
+        raise HTTPException(status_code=503, detail="Image source detector is not available.")
     
     try:
-        # Read image
         contents = await file.read()
         image = Image.open(io.BytesIO(contents)).convert("RGB")
-        
-        # Detect source (automatically uses heuristics if QML not available)
         result = qml_detector.detect(image)
-        
         return JSONResponse(content=result)
     except Exception as e:
-        print(f"Error in source detection: {e}")
-        import traceback
-        traceback.print_exc()
-        raise HTTPException(status_code=500, detail=f"Error detecting image source: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/api/process")
 async def process_image(
