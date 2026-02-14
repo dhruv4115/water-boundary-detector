@@ -35,10 +35,10 @@ export const TacticalUpload = ({ onImageSelect, selectedImage, onClear }: Tactic
       });
       return false;
     }
-    if (file.size > 20 * 1024 * 1024) {
+    if (file.size > 2 * 1024 * 1024 * 1024) {
       toast({
         title: "FILE TOO LARGE",
-        description: "Maximum file size: 20MB",
+        description: "Maximum file size: 2GB",
         variant: "destructive",
       });
       return false;
@@ -112,7 +112,7 @@ export const TacticalUpload = ({ onImageSelect, selectedImage, onClear }: Tactic
             DRAG & DROP OR SELECT FILE
           </p>
           <p className="text-xs text-muted-foreground mb-8 font-mono opacity-70">
-            FORMATS: PNG | JPG | JPEG | TIF | MAX: 20MB
+            FORMATS: PNG | JPG | JPEG | TIF | MAX: 2GB
           </p>
           
           <label className="inline-block px-8 py-4 tactical-panel cursor-pointer hover:tactical-glow transition-all border border-tactical-cyan text-tactical-cyan hud-text text-sm hover:scale-105 hover:shadow-elevated">
